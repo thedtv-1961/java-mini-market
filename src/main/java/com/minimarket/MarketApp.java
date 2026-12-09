@@ -3,11 +3,16 @@ package com.minimarket;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Scanner;
 
 import com.minimarket.model.Product;
+import com.minimarket.model.Food;
+import com.minimarket.model.Crockery;
+import com.minimarket.model.Electronics;
 import com.minimarket.model.ProductCodes;
-import com.minimarket.model.ProductType;
+import com.minimarket.model.SaleEvaluable;
 
 public class MarketApp {
     // Lab 2 - bài 1 - (a) tạo lớp com.minimarket.MarketApp giữ Product[] products =
@@ -18,9 +23,12 @@ public class MarketApp {
     public MarketApp() {
         // Lab 2 - bài 1 - (b) nạp sẵn 3 hàng mẫu: F01 Sữa tươi (tồn 20, 32000), C01 Bát
         // sứ (tồn 0, 45000), E01 Nồi cơm điện (tồn 7, 1500000);
-        this.products[0] = new Product("F01", "Sữa tươi", 20, new BigDecimal("32000"));
-        this.products[1] = new Product("C01", "Bát sứ", 0, new BigDecimal("45000"));
-        this.products[2] = new Product("E01", "Nồi cơm điện", 7, new BigDecimal("1500000"));
+        this.products[0] = new Food("F01", "Sữa tươi", 20, new BigDecimal("32000"),
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), "Nhà cung cấp F");
+        this.products[1] = new Crockery("C01", "Bát sứ", 0, new BigDecimal("45000"),
+                "Nhà sản xuất C", LocalDate.of(2026, 10, 1));
+        this.products[2] = new Electronics("E01", "Nồi cơm điện", 7, new BigDecimal("1500000"),
+                12, new BigDecimal("1.5"));
         this.count = 3;
     }
 
@@ -37,8 +45,9 @@ public class MarketApp {
                     4. Báo cáo tồn kho
                     5. Báo cáo VAT
                     6. Báo cáo mức bán
+                    7. Sắp xếp
                     0. Thoát""");
-            choice = this.readInt(sc, "Chọn: ", 0, 6);
+            choice = this.readInt(sc, "Chọn: ", 0, 7);
 
             // Lab 2 - bài 1 - (d) rẽ nhánh bằng switch; lựa chọn ngoài 0–4 in thông báo
             // lỗi;
@@ -68,6 +77,9 @@ public class MarketApp {
                 case 6:
                     this.reportSales();
                     break;
+                case 7:
+                    this.sortProducts(sc);
+                    break;
                 case 0:
                     System.out.println("Tạm biệt!");
                     break;
@@ -86,6 +98,53 @@ public class MarketApp {
         }
     }
 
+    // Lab 5 - bài 3 - (c) thêm menu "Sắp xếp" cho chọn 1 trong 3 tiêu chí và in
+    // danh sách sau khi Arrays.sort.
+    private void sortProducts(Scanner sc) {
+        System.out.println("""
+                Sắp xếp theo:
+                1. Mã tăng dần
+                2. Giá giảm dần
+                3. Số lượng tồn tăng dần
+                0. Quay lại""");
+        int choice = this.readInt(sc, "Sắp xếp theo: ", 0, 3);
+
+        switch (choice) {
+            case 1:
+                Arrays.sort(this.products, 0, this.count);
+                System.out.println("sắp xếp theo mã:");
+                break;
+            case 2:
+                // Arrays.sort(this.products, 0, this.count, new PriceDescComparator());
+
+                // Lab 6 - bài 3 - (a) thay PriceDescComparator và comparator lớp vô danh của
+                // Bài 5 bằng Comparator.comparing... với method reference;
+                Arrays.sort(this.products, 0, this.count, Comparator.comparing(Product::getUnitPrice).reversed());
+                System.out.println("sắp xếp theo giá giảm dần:");
+                break;
+            case 3:
+                // Arrays.sort(this.products, 0, this.count, new Comparator<Product>() {
+                // @Override
+                // public int compare(Product left, Product right) {
+                // return Integer.compare(left.getQuantity(), right.getQuantity());
+                // }
+                // });
+
+                // Lab 6 - bài 3 - (a) thay PriceDescComparator và comparator lớp vô danh của
+                // Bài 5 bằng Comparator.comparing... với method reference;
+                Arrays.sort(this.products, 0, this.count, Comparator.comparing(Product::getQuantity));
+                System.out.println("sắp xếp theo số lượng tồn tăng dần:");
+                break;
+            case 0:
+                return;
+            default:
+                System.out.println("Lựa chọn không hợp lệ");
+                return;
+        }
+
+        this.listProducts();
+    }
+
     // Lab 2 - bài 2 - (b) Chuẩn hóa mã bằng strip().toUpperCase(Locale.ROOT), kiểm
     // tra `^[FCE][0-9]{2}$` trước khi tạo Product; kiểm tra trùng trên mã
     // canonical; từ chối tồn âm, giá ≤ 0, mã sai hoặc mảng đầy mà không thay đổi
@@ -102,13 +161,19 @@ public class MarketApp {
         int quantity = this.inputQty(sc);
         BigDecimal unitPrice = this.inputPrice(sc);
 
-        Product product = new Product(code, name, quantity, unitPrice);
-
-        if (product.getType() == ProductType.FOOD) {
-            product.setManufactureDate(this.inputDate(sc, "nhập ngày sản xuất (dd/MM/uuuu): "));
-            product.setExpiryDate(this.inputDate(sc, "nhập hạn dùng (dd/MM/uuuu): "));
-        } else if (product.getType() == ProductType.CROCKERY) {
-            product.setImportDate(this.inputDate(sc, "nhập ngày nhập kho (dd/MM/uuuu): "));
+        Product product;
+        switch (code.charAt(0)) {
+            case 'F' -> {
+                LocalDate manufactureDate = this.inputDate(sc, "nhập ngày sản xuất (dd/MM/uuuu): ");
+                LocalDate expiryDate = this.inputDate(sc, "nhập hạn dùng (dd/MM/uuuu): ");
+                product = new Food(code, name, quantity, unitPrice, manufactureDate, expiryDate, "Chưa nhập");
+            }
+            case 'C' -> {
+                LocalDate importDate = this.inputDate(sc, "nhập ngày nhập kho (dd/MM/uuuu): ");
+                product = new Crockery(code, name, quantity, unitPrice, "Chưa nhập", importDate);
+            }
+            case 'E' -> product = new Electronics(code, name, quantity, unitPrice, 12, new BigDecimal("1.5"));
+            default -> throw new IllegalArgumentException("code không hợp lệ");
         }
 
         this.products[this.count] = product;
@@ -321,9 +386,20 @@ public class MarketApp {
         LocalDate today = LocalDate.now();
         System.out.println("Báo cáo mức bán (" + ConsoleDateFormats.format(today) + "): ");
 
+        // Lab 5 - bài 2 - (c) thêm mục menu "Báo cáo mức bán" duyệt mảng dưới kiểu
+        // SaleEvaluable[];
+        // Nếu khởi tạo bằng SaleEvaluable!!
+        SaleEvaluable[] saleEvaluables = new SaleEvaluable[this.count];
+
         for (int i = 0; i < this.count; i++) {
+            saleEvaluables[i] = this.products[i];
+        }
+
+        for (int i = 0; i < saleEvaluables.length; i++) {
             Product product = this.products[i];
-            String salesLevel = Product.evaluateSales(product, today);
+
+            // SaleEvaluable -> Product -> Food, Crockery, Electronics
+            String salesLevel = saleEvaluables[i].evaluateSale(today);
             System.out.println(product.toString(today) + " | Mức bán: " + salesLevel);
         }
     }

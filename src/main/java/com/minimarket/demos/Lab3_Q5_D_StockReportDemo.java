@@ -7,7 +7,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import com.minimarket.model.Product;
-import com.minimarket.model.ProductType;
+import com.minimarket.model.Crockery;
+import com.minimarket.model.Food;
 import com.minimarket.service.StockReport;
 
 // Lab 3 - bài 5 - (d) trong Main chạy báo cáo với Clock.fixed ngày 12/10/2026.
@@ -21,13 +22,13 @@ public class Lab3_Q5_D_StockReportDemo {
         stockReport.printHeader();
 
         // check số ngày đã đc lưu trong kho
-        Product crockery = new Product("C01", ProductType.CROCKERY, "Bát sứ", 10, new BigDecimal("45000"));
-        crockery.setImportDate(LocalDate.of(2026, 9, 1));
+        Product crockery = new Crockery("C01", "Bát sứ", 10, new BigDecimal("45000"),
+                "Nhà sản xuất C", LocalDate.of(2026, 9, 1));
         System.out.println(crockery.getName() + " | lưu kho " + stockReport.daysInStock(crockery) + " ngày");
 
         // check hạn bao nhiêu ngày
-        Product food = new Product("F01", ProductType.FOOD, "Sữa tươi", 10, new BigDecimal("32000"));
-        food.setExpiryDate(LocalDate.of(2026, 10, 5));
+        Product food = new Food("F01", "Sữa tươi", 10, new BigDecimal("32000"),
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 5), "Nhà cung cấp F");
         long daysUntilExpiry = stockReport.daysUntilExpiry(food);
         System.out.println(food.getName() + " | quá hạn " + Math.abs(daysUntilExpiry) + " ngày");
     }

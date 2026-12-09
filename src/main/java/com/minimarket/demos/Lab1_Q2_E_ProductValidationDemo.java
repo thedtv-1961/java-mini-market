@@ -1,14 +1,21 @@
 package com.minimarket.demos;
 
 import com.minimarket.model.Product;
+import com.minimarket.model.Food;
+import com.minimarket.model.Crockery;
+import com.minimarket.model.Electronics;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class Lab1_Q2_E_ProductValidationDemo {
     public static void main(String[] args) {
-        Product milk = new Product("F01", "Sữa tươi", 20, new BigDecimal("32000"));
-        Product cup = new Product("C01", "ly sứ", 0, new BigDecimal("45000"));
-        Product fan = new Product("E01", "quạt điện", 7, new BigDecimal("1500000"));
+        Product milk = new Food("F01", "Sữa tươi", 20, new BigDecimal("32000"),
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), "Nhà cung cấp F");
+        Product cup = new Crockery("C01", "ly sứ", 0, new BigDecimal("45000"),
+                "Nhà sản xuất C", LocalDate.of(2026, 10, 1));
+        Product fan = new Electronics("E01", "quạt điện", 7, new BigDecimal("1500000"),
+                12, new BigDecimal("1.5"));
 
         System.out.println(milk);
         System.out.println(cup);
@@ -35,7 +42,8 @@ public class Lab1_Q2_E_ProductValidationDemo {
 
     private static void test(String testName, String code, String name, int qty, BigDecimal price) {
         try {
-            new Product(code, name, qty, price);
+            new Food(code, name, qty, price, LocalDate.of(2026, 10, 1),
+                    LocalDate.of(2026, 10, 20), "Nhà cung cấp F");
             System.out.println(testName + ": pass");
         } catch (Exception e) {
             System.out.println(testName + ": " + e.getMessage());
