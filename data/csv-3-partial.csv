@@ -1,0 +1,11 @@
+type,code,name,quantity,unitPrice,extra1,extra2,extra3
+FOOD,F01,Sua tuoi,10,30000,2026-10-01,2026-10-20,Nha cung cap F
+FOOD,F02,Banh mi,5,15000,2026-10-02,2026-10-15,Nha cung cap F
+CROCKERY,C01,Bat su,60,120000,Minh Long,2026-09-20,
+ELECTRONICS,E01,Noi com dien,2,1500000,12,1.5,
+ELECTRONICS,E02,Am sieu toc,8,450000,6,1.2,
+FOOD,F03,Trung ga,20,4000,2026-10-03,2026-10-18,Nha cung cap F
+CROCKERY,C02,Dia su,15,80000,Minh Long,2026-09-25,
+FOOD,F04,Ngay sai,2,10000,ngay-sai,2026-10-20,Nha cung cap F
+ELECTRONICS,E03,May xay,3,gia-sai,12,0.8,
+CROCKERY,C03,So luong sai,-1,50000,Minh Long,2026-09-30,

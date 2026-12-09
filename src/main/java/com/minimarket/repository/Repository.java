@@ -20,6 +20,11 @@ public interface Repository<T extends Identifiable> {
 
     int size();
 
+    // Lab 8 - bài 4 - (a) Cài CsvFiles.exportProducts/importProducts theo cùng
+    // contract 8 cột, đủ 3 loại; import staging trước khi thay kho bằng
+    // replaceAllValidated.
+    void replaceAllValidated(List<T> newItems);
+
     default int addAll(List<T> items) {
         Objects.requireNonNull(items, "items không được null");
 
