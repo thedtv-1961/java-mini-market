@@ -1,7 +1,10 @@
 package com.minimarket;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.concurrent.TimeUnit;
 
 import com.minimarket.model.Crockery;
 import com.minimarket.model.Electronics;
@@ -10,6 +13,9 @@ import com.minimarket.model.Product;
 import com.minimarket.repository.InMemoryRepository;
 import com.minimarket.repository.ProductStore;
 import com.minimarket.repository.Repository;
+import com.minimarket.task.AutoSaveScheduler;
+import com.minimarket.task.AutoSaveTask;
+import com.minimarket.task.SnapshotWriter;
 import com.minimarket.ui.ConsoleMenu;
 
 public class Main {
@@ -46,7 +52,87 @@ public class Main {
         // Repository<Product>, xóa ProductRepository cũ;
         Repository<Product> productRepository = new InMemoryRepository<>();
         loadSampleProducts(productRepository);
-        new ConsoleMenu(productRepository).run();
+
+        // // Lab 7 - bài 1 - (c) Khi thoát: ngừng nhận sửa đổi, interrupt và join có
+        // // timeout; kiểm tra isAlive. Chỉ sau khi worker thực sự dừng mới lưu
+        // snapshot
+        // // cuối qua cùng writer; nếu chưa dừng hoặc lưu lỗi phải báo rõ, không tuyên
+        // bố
+        // // dữ liệu đã lưu.
+        // // - file csv pass vào vì cần dùng ko phải lock
+        // // - productRepository là cái sẽ cần đc lock
+        // SnapshotWriter writer = new SnapshotWriter(productRepository,
+        // Path.of("data/products.csv"));
+        // AutoSaveTask task = new AutoSaveTask(writer);
+        // Thread autoSaveThread = new Thread(task, "auto-save");
+
+        // // - Daemon: luồng phụ
+        // // - Non-Daemon: luồng chính
+        // autoSaveThread.setDaemon(false);
+        // autoSaveThread.start();
+
+        // Lab 7 - bài 4 - (a) Thay AutoSaveTask bằng scheduler ở 3.1 và cùng
+        // SnapshotWriter ở 3.2; xử lý lỗi task và shutdown có kiểm tra.
+        SnapshotWriter writer = new SnapshotWriter(productRepository, Path.of("data/products.csv"));
+        AutoSaveScheduler autoSaveScheduler = new AutoSaveScheduler(writer);
+        autoSaveScheduler.start();
+
+        ConsoleMenu menu = new ConsoleMenu(productRepository);
+
+        try {
+            menu.run();
+        } finally {
+            // set acceptingChanges = false
+            menu.stopAcceptingChanges();
+            // stopAutoSave(autoSaveThread, writer);
+            stopAutoSave(autoSaveScheduler, writer);
+        }
+    }
+
+    private static void stopAutoSave(Thread autoSaveThread, SnapshotWriter writer) {
+        // phải có 1 chỗ gọi interrupt để gửi tín hiệu dừng -> yêu cầu worker dừng
+        // trong autoSave khi đang sleep mà nhận đc tín hiệu interrupt sẽ throw InterruptedException
+        autoSaveThread.interrupt();
+
+        // chờ tối đa 5 giây
+        // - join : thread hiện tại chờ 1 thread khác kết thúc, như này là chờ 5s
+        try {
+            autoSaveThread.join(5000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("Không thể xác nhận thread tự lưu đã dừng vì luồng chính bị ngắt.");
+            return;
+        }
+
+        // isAlive: check worker dừng chưa 
+        if (autoSaveThread.isAlive()) {
+            System.err.println("thread tự lưu chưa dừng sau timeout; không thể xác nhận đã lưu dữ liệu.");
+            return;
+        }
+
+        // chỉ đc gọi khi thread kết thúc
+        try {
+            writer.saveSnapshot();
+            System.out.println("Đã lưu dữ liệu kho thành công.");
+        } catch (IOException e) {
+            System.err.println("Không thể lưu snapshot cuối: " + e.getMessage());
+        }
+    }
+
+    private static void stopAutoSave(AutoSaveScheduler autoSaveScheduler, SnapshotWriter writer) {
+        boolean terminated = autoSaveScheduler.stop(5, TimeUnit.SECONDS);
+        if (!terminated) {
+            System.err.println("Scheduler tự lưu chưa dừng trong thời gian chờ; không thể xác nhận đã lưu dữ liệu.");
+            return;
+        }
+
+        // chỉ đc gọi khi thread kết thúc
+        try {
+            writer.saveSnapshot();
+            System.out.println("Đã lưu dữ liệu kho thành công.");
+        } catch (IOException e) {
+            System.err.println("Không thể lưu snapshot cuối: " + e.getMessage());
+        }
     }
 
     private static void loadSampleProducts(Repository<Product> productRepository) {

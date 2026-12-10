@@ -13,32 +13,38 @@ import com.minimarket.repository.Repository;
 public class ProductService {
     private final Repository<Product> productRepository;
 
+    // true: đang rảnh, false: ko sửa đc 
+    private boolean acceptingChanges = true;
+
     public ProductService(Repository<Product> productRepository) {
         this.productRepository = Objects.requireNonNull(productRepository, "productRepository không được null");
     }
 
     public void add(Product product) {
-        if (product == null) {
-            throw new InvalidProductException("Sản phẩm không được null");
-        }
+        synchronized (this.productRepository) {
+            this.ensureAcceptingChanges();
+            if (product == null) {
+                throw new InvalidProductException("Sản phẩm không được null");
+            }
 
-        if (product.getQuantity() < 0) {
-            throw new InvalidProductException("Số lượng phải >= 0");
-        }
+            if (product.getQuantity() < 0) {
+                throw new InvalidProductException("Số lượng phải >= 0");
+            }
 
-        if (product instanceof Food food
-                && food.getExpiryDate().isBefore(food.getManufactureDate())) {
-            throw new InvalidProductException("Dữ liệu thực phẩm không hợp lệ");
-        }
+            if (product instanceof Food food
+                    && food.getExpiryDate().isBefore(food.getManufactureDate())) {
+                throw new InvalidProductException("Dữ liệu thực phẩm không hợp lệ");
+            }
 
-        if (this.productRepository.findById(product.getCode()) != null) {
-            throw new DuplicateCodeException("Mã hàng đã tồn tại: " + product.getCode()
-                    + ". Vui lòng nhập mã khác.");
-        }
+            if (this.productRepository.findById(product.getCode()) != null) {
+                throw new DuplicateCodeException("Mã hàng đã tồn tại: " + product.getCode()
+                        + ". Vui lòng nhập mã khác.");
+            }
 
-        if (!this.productRepository.add(product)) {
-            throw new DuplicateCodeException("Mã hàng đã tồn tại: " + product.getCode()
-                    + ". Vui lòng nhập mã khác.");
+            if (!this.productRepository.add(product)) {
+                throw new DuplicateCodeException("Mã hàng đã tồn tại: " + product.getCode()
+                        + ". Vui lòng nhập mã khác.");
+            }
         }
     }
 
@@ -48,31 +54,47 @@ public class ProductService {
     // ArithmeticException thành InvalidProductException kèm cause. Chỉ gọi
     // p.setQuantity(next) sau khi hợp lệ.
     public void updateQuantity(String code, int delta) {
-        String canonicalCode;
+        synchronized (this.productRepository) {
+            this.ensureAcceptingChanges();
+            String canonicalCode;
 
-        try {
-            canonicalCode = ProductCodes.normalize(code);
-        } catch (IllegalArgumentException e) {
-            throw new InvalidProductException("Mã hàng không hợp lệ: " + code, e);
+            try {
+                canonicalCode = ProductCodes.normalize(code);
+            } catch (IllegalArgumentException e) {
+                throw new InvalidProductException("Mã hàng không hợp lệ: " + code, e);
+            }
+
+            Product product = this.productRepository.findById(canonicalCode);
+            if (product == null) {
+                throw new InvalidProductException("Không tìm thấy sản phẩm: " + canonicalCode);
+            }
+
+            int nextQuantity;
+
+            try {
+                nextQuantity = Math.addExact(product.getQuantity(), delta);
+            } catch (ArithmeticException e) {
+                throw new InvalidProductException("Số lượng tồn vượt giới hạn số nguyên", e);
+            }
+
+            if (nextQuantity < 0) {
+                throw new InvalidProductException("Số lượng tồn không được âm");
+            }
+
+            product.setQuantity(nextQuantity);
         }
+    }
 
-        Product product = this.productRepository.findById(canonicalCode);
-        if (product == null) {
-            throw new InvalidProductException("Không tìm thấy sản phẩm: " + canonicalCode);
+    // set acceptingChanges = false
+    public void stopAcceptingChanges() {
+        synchronized (this.productRepository) {
+            this.acceptingChanges = false;
         }
+    }
 
-        int nextQuantity;
-
-        try {
-            nextQuantity = Math.addExact(product.getQuantity(), delta);
-        } catch (ArithmeticException e) {
-            throw new InvalidProductException("Số lượng tồn vượt giới hạn số nguyên", e);
+    private void ensureAcceptingChanges() {
+        if (!this.acceptingChanges) {
+            throw new InvalidProductException("Kho đang đóng, không thể sửa đổi dữ liệu");
         }
-
-        if (nextQuantity < 0) {
-            throw new InvalidProductException("Số lượng tồn không được âm");
-        }
-
-        product.setQuantity(nextQuantity);
     }
 }

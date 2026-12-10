@@ -25,6 +25,7 @@ import com.minimarket.model.SaleEvaluable;
 import com.minimarket.repository.ProductRepository;
 import com.minimarket.repository.Repository;
 import com.minimarket.service.ProductService;
+import com.minimarket.service.ParallelStockReports;
 import com.minimarket.utils.CollectionUtils;
 
 public class ConsoleMenu {
@@ -41,6 +42,7 @@ public class ConsoleMenu {
     // Lab 8 - bài 2 - (c) menu bắt DuplicateCodeException và MiniMarketException
     // riêng, in thông báo phù hợp.
     private final ProductService productService;
+    private final ParallelStockReports parallelStockReports;
 
     // Lab 8 - bài 1 - (a) viết readInt(String prompt) và readDate(String prompt)
     // lặp lại đến khi nhập đúng, bắt NumberFormatException, DateTimeParseException;
@@ -49,6 +51,7 @@ public class ConsoleMenu {
     public ConsoleMenu(Repository<Product> productRepository) {
         this.productRepository = productRepository;
         this.productService = new ProductService(productRepository);
+        this.parallelStockReports = new ParallelStockReports(productRepository);
     }
 
     public void run() {
@@ -69,8 +72,9 @@ public class ConsoleMenu {
                     8. Lọc hàng
                     9. Thống kê
                     10. Cập nhật số lượng tồn
+                    11. Xuất 3 báo cáo song song
                     0. Thoát""");
-            choice = this.readInt("Chọn: ", 0, 10);
+            choice = this.readInt("Chọn: ", 0, 11);
 
             // Lab 2 - bài 1 - (d) rẽ nhánh bằng switch; lựa chọn ngoài 0–4 in thông báo
             // lỗi;
@@ -112,6 +116,9 @@ public class ConsoleMenu {
                 case 10:
                     this.updateQuantity(sc);
                     break;
+                case 11:
+                    this.printReportsInParallel();
+                    break;
                 case 0:
                     System.out.println("Tạm biệt!");
                     break;
@@ -119,6 +126,20 @@ public class ConsoleMenu {
                     System.out.println("Lựa chọn không hợp lệ");
             }
         } while (choice != 0);
+    }
+
+    private void printReportsInParallel() {
+        try {
+            this.parallelStockReports.printReports();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("Đã bị ngắt khi chờ các báo cáo hoàn tất.");
+        }
+    }
+
+    // set acceptingChanges = false
+    public void stopAcceptingChanges() {
+        this.productService.stopAcceptingChanges();
     }
 
     // Hiển thị toàn bộ danh sách
