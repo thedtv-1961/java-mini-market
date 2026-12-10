@@ -13,7 +13,7 @@ public class InMemoryRepository<T extends Identifiable> implements Repository<T>
     private final Map<String, T> items = new LinkedHashMap<>();
 
     @Override
-    public boolean add(T item) {
+    public synchronized boolean add(T item) {
         Objects.requireNonNull(item, "item không được null");
         Objects.requireNonNull(item.getId(), "id không được null");
 
@@ -21,22 +21,22 @@ public class InMemoryRepository<T extends Identifiable> implements Repository<T>
     }
 
     @Override
-    public T findById(String id) {
+    public synchronized T findById(String id) {
         return this.items.get(id);
     }
 
     @Override
-    public List<T> getAll() {
+    public synchronized List<T> getAll() {
         return new ArrayList<>(this.items.values());
     }
 
     @Override
-    public boolean remove(String id) {
+    public synchronized boolean remove(String id) {
         return this.items.remove(id) != null;
     }
 
     @Override
-    public int size() {
+    public synchronized int size() {
         return this.items.size();
     }
 
@@ -44,7 +44,7 @@ public class InMemoryRepository<T extends Identifiable> implements Repository<T>
     // contract 8 cột, đủ 3 loại; import staging trước khi thay kho bằng
     // replaceAllValidated.
     @Override
-    public void replaceAllValidated(List<T> newItems) {
+    public synchronized void replaceAllValidated(List<T> newItems) {
         Objects.requireNonNull(newItems, "newItems không được null");
         Map<String, T> validatedItems = new LinkedHashMap<>();
         Set<String> ids = new HashSet<>();
