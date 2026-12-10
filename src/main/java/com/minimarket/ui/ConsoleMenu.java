@@ -13,6 +13,9 @@ import java.util.stream.Collectors;
 
 import com.minimarket.ConsoleDateFormats;
 import com.minimarket.comparator.PriceDescComparator;
+import com.minimarket.exception.DuplicateCodeException;
+import com.minimarket.exception.InvalidProductException;
+import com.minimarket.exception.MiniMarketException;
 import com.minimarket.model.Product;
 import com.minimarket.model.Food;
 import com.minimarket.model.Crockery;
@@ -21,6 +24,7 @@ import com.minimarket.model.ProductCodes;
 import com.minimarket.model.SaleEvaluable;
 import com.minimarket.repository.ProductRepository;
 import com.minimarket.repository.Repository;
+import com.minimarket.service.ProductService;
 import com.minimarket.utils.CollectionUtils;
 
 public class ConsoleMenu {
@@ -34,13 +38,23 @@ public class ConsoleMenu {
     // Repository<Product>, xóa ProductRepository cũ;
     private final Repository<Product> productRepository;
 
+    // Lab 8 - bài 2 - (c) menu bắt DuplicateCodeException và MiniMarketException
+    // riêng, in thông báo phù hợp.
+    private final ProductService productService;
+
+    // Lab 8 - bài 1 - (a) viết readInt(String prompt) và readDate(String prompt)
+    // lặp lại đến khi nhập đúng, bắt NumberFormatException, DateTimeParseException;
+    private Scanner inputScanner;
+
     public ConsoleMenu(Repository<Product> productRepository) {
         this.productRepository = productRepository;
+        this.productService = new ProductService(productRepository);
     }
 
     public void run() {
         // Lab 2 - bài 1 - (c) viết menu do-while
         Scanner sc = new Scanner(System.in);
+        this.inputScanner = sc;
         int choice;
         do {
             System.out.println("""
@@ -54,8 +68,9 @@ public class ConsoleMenu {
                     7. Sắp xếp
                     8. Lọc hàng
                     9. Thống kê
+                    10. Cập nhật số lượng tồn
                     0. Thoát""");
-            choice = this.readInt(sc, "Chọn: ", 0, 9);
+            choice = this.readInt("Chọn: ", 0, 10);
 
             // Lab 2 - bài 1 - (d) rẽ nhánh bằng switch; lựa chọn ngoài 0–4 in thông báo
             // lỗi;
@@ -94,6 +109,9 @@ public class ConsoleMenu {
                 case 9:
                     this.reportStatistics();
                     break;
+                case 10:
+                    this.updateQuantity(sc);
+                    break;
                 case 0:
                     System.out.println("Tạm biệt!");
                     break;
@@ -121,7 +139,7 @@ public class ConsoleMenu {
                 2. Giá giảm dần
                 3. Số lượng tồn tăng dần
                 0. Quay lại""");
-        int choice = this.readInt(sc, "Sắp xếp theo: ", 0, 3);
+        int choice = this.readInt("Sắp xếp theo: ", 0, 3);
         List<Product> products = this.productRepository.getAll();
 
         switch (choice) {
@@ -171,7 +189,7 @@ public class ConsoleMenu {
                 2. Hết hạn
                 3. Điện máy sắp hết
                 0. Quay lại""");
-        int choice = this.readInt(sc, "Lọc theo: ", 0, 3);
+        int choice = this.readInt("Lọc theo: ", 0, 3);
 
         // Predicate: là một kiểu hàm trong java, nhận vào một giá trị kiểu T và trả về
         // true hoặc false để cho biết giá trị đó có thỏa điều kiện hay không
@@ -213,30 +231,55 @@ public class ConsoleMenu {
     // kho.
     // thêm sp
     private void addProduct(Scanner sc) {
-        String code = this.inputCode(sc);
-        String name = this.inputName(sc);
-        int quantity = this.inputQty(sc);
-        BigDecimal unitPrice = this.inputPrice(sc);
+        try {
+            String code = this.inputCode(sc);
+            String name = this.inputName(sc);
+            int quantity = this.inputQty(sc);
+            BigDecimal unitPrice = this.inputPrice(sc);
 
-        Product product;
-        switch (code.charAt(0)) {
-            case 'F' -> {
-                LocalDate manufactureDate = this.inputDate(sc, "nhập ngày sản xuất (dd/MM/uuuu): ");
-                LocalDate expiryDate = this.inputDate(sc, "nhập hạn dùng (dd/MM/uuuu): ");
-                product = new Food(code, name, quantity, unitPrice, manufactureDate, expiryDate, "Chưa nhập");
+            Product product;
+            switch (code.charAt(0)) {
+                case 'F' -> {
+                    LocalDate manufactureDate = this.readDate("nhập ngày sản xuất (dd/MM/uuuu): ");
+                    LocalDate expiryDate = this.readDate("nhập hạn dùng (dd/MM/uuuu): ");
+                    try {
+                        product = new Food(code, name, quantity, unitPrice, manufactureDate, expiryDate, "Chưa nhập");
+                    } catch (IllegalArgumentException e) {
+                        throw new InvalidProductException("Dữ liệu thực phẩm không hợp lệ", e);
+                    }
+                }
+                case 'C' -> {
+                    LocalDate importDate = this.readDate("nhập ngày nhập kho (dd/MM/uuuu): ");
+                    product = new Crockery(code, name, quantity, unitPrice, "Chưa nhập", importDate);
+                }
+                case 'E' -> product = new Electronics(code, name, quantity, unitPrice, 12, new BigDecimal("1.5"));
+                default -> throw new IllegalArgumentException("code không hợp lệ");
             }
-            case 'C' -> {
-                LocalDate importDate = this.inputDate(sc, "nhập ngày nhập kho (dd/MM/uuuu): ");
-                product = new Crockery(code, name, quantity, unitPrice, "Chưa nhập", importDate);
-            }
-            case 'E' -> product = new Electronics(code, name, quantity, unitPrice, 12, new BigDecimal("1.5"));
-            default -> throw new IllegalArgumentException("code không hợp lệ");
-        }
 
-        if (this.productRepository.add(product)) {
+            this.productService.add(product);
             System.out.println("Đã thêm hàng " + code + ".");
-        } else {
-            System.out.println("Mã " + code + " đã tồn tại");
+        } catch (DuplicateCodeException e) {
+            System.out.println("Lỗi: " + e.getMessage());
+        } catch (MiniMarketException e) {
+            System.out.println("Dữ liệu không hợp lệ: " + e.getMessage());
+        }
+    }
+
+    // Lab 8 - bài 3 - (b) Luồng gọi menu → ProductService → Product, service chuyển
+    // lỗi sang nghiệp vụ khi cần nhưng không nuốt lỗi; menu hiển thị thông báo.
+    private void updateQuantity(Scanner sc) {
+        String code = this.inputCode(sc);
+        int delta = this.readInt("Nhập số lượng cần thay đổi (âm để xuất): ");
+
+        try {
+            this.productService.updateQuantity(code, delta);
+            System.out.println("Đã cập nhật số lượng tồn cho " + code + ".");
+        } catch (MiniMarketException e) {
+            System.out.println("Không thể cập nhật số lượng tồn: " + e.getMessage());
+        } finally {
+            // Lab 8 - bài 3 - (c) finally ở menu in [menu] hoàn tất thao tác cập nhật; xác
+            // nhận tồn kho không đổi khi lỗi.
+            System.out.println("[menu] hoàn tất thao tác cập nhật");
         }
     }
 
@@ -256,15 +299,7 @@ public class ConsoleMenu {
                 continue;
             }
 
-            // nếu ko có thì return, nếu có thì báo lỗi
-            // if (this.productRepository.findByCode(code) == null) {
-            // Lab 6 - bài 4 - (b) cho Product implements Identifiable; ConsoleMenu nhận
-            // Repository<Product>, xóa ProductRepository cũ;
-            if (this.productRepository.findById(code) == null) {
-                return code;
-            } else {
-                System.out.println("code \"" + code + "\" đã tồn tại");
-            }
+            return code;
         }
     }
 
@@ -286,7 +321,7 @@ public class ConsoleMenu {
 
     // Nhập số lượng
     private int inputQty(Scanner sc) {
-        return this.readInt(sc, "nhập số lượng: ", 0, Integer.MAX_VALUE);
+        return this.readInt("nhập số lượng: ", 0, Integer.MAX_VALUE);
     }
 
     // Nhập giá
@@ -409,22 +444,22 @@ public class ConsoleMenu {
     // LocalDate.now(); dùng readInt(sc, prompt, min, max) cho lựa chọn/số lượng
     // nguyên; đơn giá dùng hàm đọc BigDecimal từ chuỗi và bắt
     // NumberFormatException, không dùng readInt cho tiền.
-    private int readInt(Scanner sc, String prompt, int min, int max) {
+    private int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = sc.nextLine().strip();
-            int value;
+            String input = this.inputScanner.nextLine().strip();
 
             try {
-                value = Integer.parseInt(input);
+                return Integer.parseInt(input);
             } catch (NumberFormatException e) {
                 System.out.println("'" + input + "' không phải số nguyên");
-                continue;
-            } catch (Exception e) {
-                System.out.println("giá trị không hợp lệ");
-                continue;
             }
+        }
+    }
 
+    private int readInt(String prompt, int min, int max) {
+        while (true) {
+            int value = this.readInt(prompt);
             if (value < min || value > max) {
                 System.out.println("chỉ được nhập từ " + min + " đến " + max + ".");
                 continue;
@@ -463,7 +498,7 @@ public class ConsoleMenu {
                 .collect(Collectors.groupingBy(
                         // key -> String
                         product -> this.getTypeName(product),
-                        TreeMap::new, //  chỉ định loại Map dùng để gom nhóm là TreeMap
+                        TreeMap::new, // chỉ định loại Map dùng để gom nhóm là TreeMap
                         // value -> BigDecimal
                         // grroup -> trong group thì tính tổng tiển của type product
                         Collectors.reducing(BigDecimal.ZERO, Product::inventoryValue, BigDecimal::add)));
@@ -501,10 +536,10 @@ public class ConsoleMenu {
         };
     }
 
-    private LocalDate inputDate(Scanner sc, String prompt) {
+    private LocalDate readDate(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = sc.nextLine().strip();
+            String input = this.inputScanner.nextLine().strip();
 
             try {
                 return LocalDate.parse(input, ConsoleDateFormats.CONSOLE_DATE_FORMATTER);
