@@ -1,0 +1,4 @@
+type,code,name,quantity,unitPrice,extra1,extra2,extra3
+FOOD,F01,Sữa tươi 1L,20,32000,2026-09-01,2026-10-05,Vinamilk
+CROCKERY,C01,Bát sứ trắng,60,45000,Minh Long,2026-09-20,
+ELECTRONICS,E01,Nồi cơm điện,2,1500000,12,0.7,
