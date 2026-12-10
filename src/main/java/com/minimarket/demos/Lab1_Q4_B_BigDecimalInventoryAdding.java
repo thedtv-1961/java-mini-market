@@ -3,13 +3,19 @@ package com.minimarket.demos;
 import java.math.BigDecimal;
 
 import com.minimarket.model.Product;
+import com.minimarket.model.Food;
+
+import java.time.LocalDate;
 
 public class Lab1_Q4_B_BigDecimalInventoryAdding {
     public static void main(String[] args) {
         Product[] products = {
-                new Product("f01", "sp 1", 1, new BigDecimal("1000")),
-                new Product("f02", "sp 2", 1, new BigDecimal("2000")),
-                new Product("f03", "sp 3", 1, new BigDecimal("3000.00")),
+                new Food("f01", "sp 1", 1, new BigDecimal("1000"), LocalDate.of(2026, 10, 1),
+                        LocalDate.of(2026, 10, 20), "Nhà cung cấp F"),
+                new Food("f02", "sp 2", 1, new BigDecimal("2000"), LocalDate.of(2026, 10, 1),
+                        LocalDate.of(2026, 10, 20), "Nhà cung cấp F"),
+                new Food("f03", "sp 3", 1, new BigDecimal("3000.00"), LocalDate.of(2026, 10, 1),
+                        LocalDate.of(2026, 10, 20), "Nhà cung cấp F"),
         };
 
         BigDecimal result = totalInventoryValue(products);

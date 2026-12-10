@@ -8,6 +8,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 import com.minimarket.model.Product;
+import com.minimarket.model.Food;
+import com.minimarket.model.Crockery;
 
 // Lab 3 - bài 5 - (a) tạo lớp StockReport nhận Clock qua constructor;
 public class StockReport {
@@ -31,12 +33,12 @@ public class StockReport {
         // ChronoUnit Tổng số đơn vị (ngày, tuần, tháng…) giữa hai thời điểm
         // còn những cái khác như Period: Khoảng theo lịch: bao nhiêu năm+tháng+ngày
         // Duration: bao nhiêu giờ+phút+giây
-        return ChronoUnit.DAYS.between(today, product.getExpiryDate());
+        return ChronoUnit.DAYS.between(today, ((Food) product).getExpiryDate());
     }
 
     public long daysInStock(Product product) {
         LocalDate today = LocalDate.now(this.clock);
-        return ChronoUnit.DAYS.between(product.getImportDate(), today);
+        return ChronoUnit.DAYS.between(((Crockery) product).getImportDate(), today);
     }
 
     // Lab 3 - bài 5 - (c) in tiêu đề báo cáo kèm thời điểm ZonedDateTime múi giờ

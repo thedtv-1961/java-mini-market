@@ -23,7 +23,7 @@ public class Lab1_Q4_D_VAT {
 
         // Giải thích compareTo khác equals:
         // - compareTo: là so sánh giá trị số. -1 là bên trái nhỏ hơn, 0 là bằng nhau, 1
-        // là bên phải lớn hơn
+        // là bên trái lớn hơn
         // <bên trái>.compareTo(<bên phải>)
         // - equals: ko chỉ so sánh giá trị số mà còn so sánh cả phần thập phân sau dấu
         // xem DecimalCompareDemo.java

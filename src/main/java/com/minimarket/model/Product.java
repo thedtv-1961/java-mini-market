@@ -1,13 +1,21 @@
 package com.minimarket.model;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 
 import com.minimarket.ConsoleDateFormats;
+import com.minimarket.repository.Identifiable;
 
-public class Product {
+// Lab 4 - bài 1 - (a) đổi Product thành abstract, giữ mã (final), tên, số lượng, đơn giá và constructor protected kiểm tra số lượng ≥ 0;
+// Lab 4 - bài 4 - (a) khai báo Product là abstract sealed ... permits Food, Crockery, Electronics, ba lớp con là final;
+// - sealed là chỉ cho phép các class đc liệt kê mới đc extend từ class này
+// - lớp con cũng ko đc cho class khác extend -> có thể dùng final để chặn
+// Lab 5 - bài 2 - (b) cài đặt quy tắc cho từng loại: điện máy tồn < 3, thực phẩm còn hàng và hết hạn, sành sứ tồn > 50 và lưu kho > 10 ngày; 
+// Lab 5 - bài 3 - (a) cho Product cài đặt Comparable<Product> so sánh theo mã;
+// Lab 6 - bài 4 - (b) cho Product implements Identifiable; ConsoleMenu nhận Repository<Product>, xóa ProductRepository cũ;
+public abstract sealed class Product implements Taxable, SaleEvaluable, Comparable<Product>, Identifiable permits Food, Crockery, Electronics {
     private final String code;
     private String name;
     private int quantity;
@@ -15,14 +23,8 @@ public class Product {
     private static int createdCount;
     // Lab 2 - bài 4 - (a) thêm field type vào Product
     private final ProductType type;
-    // Lab 2 - bài 5 - (a) thêm field LocalDate expiryDate (thực phẩm) và LocalDate
-    // importDate (sành sứ) vào Product, để null với loại không dùng;
-    private LocalDate expiryDate;
-    private LocalDate importDate;
-    // Lab 3 - bài 3 - (a) thêm các field LocalDate vào model tạm của Bài 3.
-    private LocalDate manufactureDate;
 
-    public Product(String code, ProductType type, String name, int quantity, BigDecimal unitPrice) {
+    protected Product(String code, ProductType type, String name, int quantity, BigDecimal unitPrice) {
         String canonicalCode = ProductCodes.normalize(code);
         ProductCodes.validateQuantity(quantity);
         ProductCodes.validateUnitPrice(unitPrice);
@@ -35,18 +37,24 @@ public class Product {
         createdCount++;
     }
 
-    public Product(String code, String name, BigDecimal unitPrice) {
+    protected Product(String code, String name, BigDecimal unitPrice) {
         // TODO: không tạo Product có giá 0
         this(code, name, 0, unitPrice);
         // TODO: chỉ tăng sau validate thành công?
         // createdCount++;
     }
 
-    public Product(String code, String name, int quantity, BigDecimal unitPrice) {
+    protected Product(String code, String name, int quantity, BigDecimal unitPrice) {
         this(code, convertCodeToType(code), name, quantity, unitPrice);
     }
 
     public String getCode() {
+        return this.code;
+    }
+
+    // Lab 6 - bài 4 - (b) cho Product implements Identifiable; ConsoleMenu nhận Repository<Product>, xóa ProductRepository cũ;
+    @Override
+    public String getId() {
         return this.code;
     }
 
@@ -66,24 +74,8 @@ public class Product {
         return this.unitPrice;
     }
 
-    public LocalDate getExpiryDate() {
-        return this.expiryDate;
-    }
-
-    public LocalDate getImportDate() {
-        return this.importDate;
-    }
-
     public static int getCreatedCount() {
         return createdCount;
-    }
-
-    public LocalDate getManufactureDate() {
-        return this.manufactureDate;
-    }
-
-    public void setManufactureDate(LocalDate manufactureDate) {
-        this.manufactureDate = manufactureDate;
     }
 
     public void setName(String name) {
@@ -100,22 +92,70 @@ public class Product {
         this.unitPrice = unitPrice;
     }
 
-    public void setImportDate(LocalDate importDate) {
-        this.importDate = importDate;
-    }
-
-    public void setExpiryDate(LocalDate expiryDate) {
-        this.expiryDate = expiryDate;
-    }
-
     // giá x số lượng
     public BigDecimal inventoryValue() {
         return this.unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 
     @Override
-    public String toString() {
-        return toString(LocalDate.now());
+    public BigDecimal taxableValue() {
+        return inventoryValue();
+    }
+
+    // Lab 4 - bài 3 - (c) ghi đè display() ở mỗi lớp con, gọi super.display() rồi
+    // nối thông tin riêng;
+    public String display() {
+        return code + " | " + name + " | SL: " + quantity + " | Đơn giá: "
+                + unitPrice.toPlainString() + " | Giá trị: " + inventoryValue().toPlainString();
+    }
+
+    // Lab 4 - bài 4 - (b) đổi vatAmount() thành final và thêm reportLine(today)
+    // theo mẫu template method;
+    public final String reportLine(LocalDate today) {
+        String productDetails = code + " | " + name + " | SL: " + quantity + " | Đơn giá: "
+                + unitPrice.toPlainString() + " | Giá trị: " + inventoryValue().toPlainString();
+        return productDetails + reportSpecificDetails(today);
+    }
+
+    protected abstract String reportSpecificDetails(LocalDate today);
+
+    // Lab 4 - bài 5 - (a) toString trả Food[F01].
+    @Override
+    public final String toString() {
+        return getClass().getSimpleName() + "[" + code + "]";
+    }
+
+    // Lab 4 - bài 5 - (b) equals/hashCode so cùng mã đã chuẩn hóa; nên final để lớp
+    // con không thay quy tắc.
+    @Override
+    public final boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof Product product)) {
+            return false;
+        }
+
+        return code.equals(product.code);
+    }
+
+    // Lab 4 - bài 5 - (b) equals/hashCode so cùng mã đã chuẩn hóa; nên final để lớp
+    // con không thay quy tắc.
+    @Override
+    public final int hashCode() {
+        return Objects.hash(code);
+    }
+
+    // Lab 5 - bài 3 - (a) cho Product cài đặt Comparable<Product> so sánh theo mã;
+    // nếu class đã implement Comparable<Product> thì phải implement func này
+    // func này quy định cách sắp xếp các product
+    // <trái>.compareTo(<phải>)
+    // - âm: trái nhỏ hơn
+    // - 0: bằng nhau
+    // - dương: trải lớn hơn
+    @Override
+    public int compareTo(Product other) {
+        return this.code.compareTo(other.code);
     }
 
     // Lab 3 - bài 3 - (d) khi in console dùng cùng dd/MM/uuuu và gắn nhãn [HẾT HẠN]
@@ -127,14 +167,16 @@ public class Product {
                 + unitPrice.toPlainString() + " | Giá trị: " + inventoryValue().toPlainString();
 
         if (this.type == ProductType.FOOD) {
-            productDetails += " | Ngày sản xuất: " + ConsoleDateFormats.format(this.manufactureDate)
-                    + " | Hạn dùng: " + ConsoleDateFormats.format(this.expiryDate);
+            Food food = (Food) this;
+            productDetails += " | Ngày sản xuất: " + ConsoleDateFormats.format(food.getManufactureDate())
+                    + " | Hạn dùng: " + ConsoleDateFormats.format(food.getExpiryDate());
 
-            if (this.expiryDate != null && this.expiryDate.isBefore(checkDate)) {
+            if (food.getExpiryDate().isBefore(checkDate)) {
                 productDetails += " [HẾT HẠN]";
             }
         } else if (this.type == ProductType.CROCKERY) {
-            productDetails += " | Ngày nhập kho: " + ConsoleDateFormats.format(this.importDate);
+            Crockery crockery = (Crockery) this;
+            productDetails += " | Ngày nhập kho: " + ConsoleDateFormats.format(crockery.getImportDate());
         }
 
         return productDetails;
@@ -180,15 +222,18 @@ public class Product {
         return new ProductSummary(code, name, inventoryValue());
     }
 
-    // Lab 2 - bài 4 - (b) viết vatRate(ProductType) bằng switch expression, không
-    // dùng default
-    public static BigDecimal vatRate(ProductType type) {
-        return switch (type) {
-            case FOOD -> new BigDecimal("0.05");
-            case CROCKERY -> new BigDecimal("0.10");
-            case ELECTRONICS -> new BigDecimal("0.10");
-        };
-    }
+    // Lab 4 - bài 2 - (a) khai báo abstract BigDecimal vatRate() trong Product và
+    // cài đặt 5% / 10% / 10% ở ba lớp con;
+    public abstract BigDecimal vatRate();
+
+    // Lab 4 - bài 3 - (a) khai báo abstract String evaluateSale(LocalDate today)
+    // trong Product;
+    // Lab 5 - bài 2 - (b) cài đặt quy tắc cho từng loại: điện máy tồn < 3, thực
+    // phẩm còn hàng và hết hạn, sành sứ tồn > 50 và lưu kho > 10 ngày;
+    // chỗ này bỏ `@Override` cũng đc nhưng nên gữi lại để khi compile nó là
+    // function từ interface SaleEvaluable
+    @Override
+    public abstract String evaluateSale(LocalDate today);
 
     // dựa vào code để convert ra loại type cúa sp
     private static ProductType convertCodeToType(String code) {
@@ -203,9 +248,31 @@ public class Product {
         };
     }
 
-    // Lab 2 - bài 4 - (c) thêm chức năng 5 "Báo cáo VAT"
-    public BigDecimal vatAmount() {
-        return inventoryValue().multiply(vatRate(this.type)).setScale(0, RoundingMode.HALF_UP);
+    // // Lab 2 - bài 4 - (c) thêm chức năng 5 "Báo cáo VAT"
+    // // VAT: là bán hết hàng tồn thì thu đc bao nhiêu
+    // public final BigDecimal vatAmount() {
+    // return inventoryValue().multiply(vatRate()).setScale(0,
+    // RoundingMode.HALF_UP);
+    // }
+
+    // Lab 4 - bài 4 - (c) viết describe(Product) bằng switch pattern có nhánh when
+    // cho điện máy bảo hành ≥ 24 tháng;
+    public static String describe(Product product) {
+        LocalDate today = LocalDate.now();
+
+        // Lab 4 - bài 4 - (d) thử bỏ một nhánh case và thử tạo lớp Toy extends Product.
+        // -> Nếu bỏ đi 1 case lệnh switch sẽ báo lỗi, vì các class sealed từ class này
+        // bị thiếu
+        // -> có thể dùng switch-case cho các class extend từ class này
+        // -> IDE có thể nhận biết đc có đang cover đủ case hay ko
+
+        return switch (product) {
+            case Food food -> "Thực phẩm: " + food.reportLine(today);
+            case Crockery crockery -> "Sành sứ: " + crockery.reportLine(today);
+            case Electronics electronics when electronics.getWarrantyMonths() >= 24 ->
+                "Điện máy (bảo hành từ 24 tháng): " + electronics.reportLine(today);
+            case Electronics electronics -> "Điện máy: " + electronics.reportLine(today);
+        };
     }
 
     // Lab 2 - bài 5 - (b) viết evaluateSales(Product p, LocalDate today)
@@ -220,14 +287,16 @@ public class Product {
                 }
             }
             case FOOD -> {
-                LocalDate expiryDate = product.getExpiryDate();
-                if (product.getQuantity() > 0 && expiryDate != null && expiryDate.isBefore(today)) {
+                Food food = (Food) product;
+                LocalDate expiryDate = food.getExpiryDate();
+                if (product.getQuantity() > 0 && expiryDate.isBefore(today)) {
                     return "khó bán";
                 }
             }
             case CROCKERY -> {
-                LocalDate importDate = product.getImportDate();
-                if (product.getQuantity() > 50 && importDate != null) {
+                Crockery crockery = (Crockery) product;
+                LocalDate importDate = crockery.getImportDate();
+                if (product.getQuantity() > 50) {
                     long daysInStock = ChronoUnit.DAYS.between(importDate, today);
                     if (daysInStock > 10) {
                         return "bán chậm";

@@ -1,0 +1,22 @@
+Bài thực hành 6: Bài 4 — Tổng quát hóa tầng lưu trữ thành Repository<T>
+
+Lab 6 - Câu 4: So sánh phương án A và B
+- A: ProductStore hoặc Repository<Product> đơn giản trên LinkedHashMap
+- B: Repository<T extends Identifiable> + InMemoryRepository<T>
+
+So sánh phương án A và B
+1. phương án A
+- bị gán cố định với Product, k thể tái sử dụng cho các entity khác. Nếu class khác muốn sử dụng, cần phải tạo một class mới.
+- cách này dễ hơn vì k cần phải sử dụng interface và generic, nhưng lại không đc linh hoạt và khó mở rộng.
+- Cách này đơn giản nhưng e k hình dung đc cách thức hoạt động của interface + generic trong java.
+
+2. phương án B
+- cho phép tái sử dụng cho nhiều entity class khác k chỉ riêng Product, miễn là class đó implement Identifiable.
+- dễ dàng mở rộng cho các entity khác mà k cần phải viết lại code.
+- sử dụng nhiều interface và generic giúp e hình dung đc cách thức hoạt động của các interface + generic nhưng có phần hơi phức tạp.
+
+
+=> bài này cách đơn giản là cách A nhưng e k thích cách A vì nếu làm cách A e sẽ không học đc cách thức sử dụng của interface + generic trong java vì 
+đợt học lí thuyết e vẫn chưa hình dung đc. Cách B tuy hơi phức tạp nhưng e sẽ học đc cách thức hoạt động của interface + generic trong java 
+=> nên e làm theo cách B với lại đề bài câu (a) (b) (c) cũng đang bắt mình làm theo cách B
+

@@ -6,7 +6,7 @@ import java.time.format.DateTimeParseException;
 
 import com.minimarket.ConsoleDateFormats;
 import com.minimarket.model.Product;
-import com.minimarket.model.ProductType;
+import com.minimarket.model.Food;
 
 // Lab 3 - bài 3 - (d) khi in console dùng cùng dd/MM/uuuu và gắn nhãn [HẾT HẠN] nếu hạn dùng trước ngày kiểm tra. RIÊNG CSV ở Bài 8 dùng chuẩn ISO uuuu-MM-dd; parse/format qua LocalDate, không dùng chung formatter console để đọc CSV.
 public class Lab3_Q3_D_DateFormatDemo {
@@ -43,9 +43,8 @@ public class Lab3_Q3_D_DateFormatDemo {
 
     // in ngày theo format
     private static void showExpiredProduct() {
-        Product product = new Product("F01", ProductType.FOOD, "sp hết hạn", 5, new BigDecimal("30000"));
-        product.setManufactureDate(LocalDate.of(2026, 8, 1));
-        product.setExpiryDate(LocalDate.of(2026, 9, 1));
+        Product product = new Food("F01", "sp hết hạn", 5, new BigDecimal("30000"),
+                LocalDate.of(2026, 8, 1), LocalDate.of(2026, 9, 1), "Nhà cung cấp F");
 
         LocalDate checkDate = LocalDate.of(2026, 10, 12);
         System.out.println(product.toString(checkDate));

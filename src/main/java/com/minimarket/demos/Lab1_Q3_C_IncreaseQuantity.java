@@ -1,8 +1,10 @@
 package com.minimarket.demos;
 
 import com.minimarket.model.Product;
+import com.minimarket.model.Food;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 // Demo này là nếu truyền kiểu primitive và object và thay đối giá trị/ thuộc tính của object thì ảnh hưởng gì đến giá trị gốc
 public class Lab1_Q3_C_IncreaseQuantity {
@@ -14,7 +16,8 @@ public class Lab1_Q3_C_IncreaseQuantity {
         System.out.println("kiểu primitive sau khi gọi: " + price);
 
         // giá trị bị biến đổi
-        Product product = new Product("F01", "tên sp", 1, new BigDecimal("10"));
+        Product product = new Food("F01", "tên sp", 1, new BigDecimal("10"),
+                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 20), "Nhà cung cấp F");
         System.out.println("kiểu object trước khi gọi: " + product.getUnitPrice().toPlainString());
         increase(product);
         System.out.println("kiểu object sau khi gọi: " + product.getUnitPrice().toPlainString());
